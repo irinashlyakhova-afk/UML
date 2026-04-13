@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Текст в UML</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/plantuml-encoder@1.4.0/dist/plantuml-encoder.min.js"></script>
+</head>
+<body>
+    <main class="container">
+        <h1>Текст в UML (Gemini)</h1>
+        <p class="subtitle">Опиши диаграмму словами и получи готовый PlantUML-код.</p>
+
+        <form method="post" class="card">
+            <label for="access_code">Код доступа</label>
+            <input
+                id="access_code"
+                name="access_code"
+                type="password"
+                placeholder="Введите код доступа"
+                required
+            >
+
+            <label for="description">Описание диаграммы</label>
+            <textarea
+                id="description"
+                name="description"
+                rows="10"
+                placeholder="Например: есть классы Пользователь, Заказ и Товар..."
+            >{{ description }}</textarea>
+            <button type="submit">Сгенерировать UML</button>
+        </form>
+
+        {% if error %}
+            <section class="card error">{{ error }}</section>
+        {% endif %}
+
+        <section class="card">
+            <h2>Код UML</h2>
+            <textarea
+                id="umlCode"
+                rows="12"
+                placeholder="@startuml&#10;Алиса -> Боб: Привет&#10;@enduml"
+            >{{ uml_result }}</textarea>
+
+            <div class="actions">
+                <button type="button" id="copyBtn">Копировать</button>
+                <button type="button" id="renderBtn">Обновить визуализацию</button>
+            </div>
+            <p id="copyStatus" class="status"></p>
+        </section>
+
+        <section class="card">
+            <h2>Визуализация (PlantUML)</h2>
+            <div class="preview-wrap">
+                <img id="umlPreview" alt="Предпросмотр UML-диаграммы">
+                <p id="previewHint" class="preview-hint">
+                    Сгенерируй UML и нажми "Обновить визуализацию".
+                </p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const umlCodeEl = document.getElementById("umlCode");
+        const copyBtn = document.getElementById("copyBtn");
+        const renderBtn = document.getElementById("renderBtn");
+        const copyStatus = document.getElementById("copyStatus");
+        const previewImg = document.getElementById("umlPreview");
+        const previewHint = document.getElementById("previewHint");
+
+        function renderPreview() {
+            const umlText = umlCodeEl.value.trim();
+            if (!umlText) {
+                previewImg.removeAttribute("src");
+                previewHint.textContent = "Добавь UML-код для визуализации.";
+                previewHint.style.display = "block";
+                return;
+            }
+
+            const encoded = plantumlEncoder.encode(umlText);
+            previewImg.src = `https://www.plantuml.com/plantuml/png/${encoded}`;
+            previewHint.style.display = "none";
+        }
+
+        copyBtn.addEventListener("click", async () => {
+            const umlText = umlCodeEl.value;
+            if (!umlText.trim()) {
+                copyStatus.textContent = "Нет текста для копирования.";
+                return;
+            }
+            try {
+                await navigator.clipboard.writeText(umlText);
+                copyStatus.textContent = "Код скопирован в буфер обмена.";
+            } catch (error) {
+                copyStatus.textContent = "Не удалось скопировать код.";
+            }
+        });
+
+        renderBtn.addEventListener("click", renderPreview);
+
+        if (umlCodeEl.value.trim()) {
+            renderPreview();
+        }
+    </script>
+</body>
+</html>
